@@ -1,5 +1,17 @@
 export const galleryImages = [
   {
+    date: '2026/12/03',
+    url: '/DIANAxAKKO-Fan-Art-Gallery/gallery/20261203-HYidZ7ua8AER62v.webp',
+    hashtags: ['うみコレオ', '2026'],
+    link: 'https://x.com/redfire299/status/2128143220555321848'
+  },
+  {
+    date: '2026/12/03',
+    url: '/DIANAxAKKO-Fan-Art-Gallery/gallery/20261203-HYidbo8bEAA5tPi.webp',
+    hashtags: ['うみコレオ', '2026'],
+    link: 'https://x.com/redfire299/status/2128143220555321848'
+  },
+  {
     date: '2026/11/14',
     url: '/DIANAxAKKO-Fan-Art-Gallery/gallery/20261114-HXA3ZK5bIAAeJh2.webp',
     hashtags: ['しゆのアトリエ', '2026'],
