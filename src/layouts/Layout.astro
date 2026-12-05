@@ -2,12 +2,14 @@
 import "../styles/global.css";
 import { galleryImages } from "../data/gallery";
 
-const latestImage = galleryImages.find((item) => item.url)?.url;
+const defaultOgImage =
+    galleryImages.find((item) => item.isOgImage && item.url)?.url ??
+    galleryImages.find((item) => item.url)?.url;
 
 const {
     title = "DIANAxAKKO Fan Art Gallery",
     description = "DIANAxAKKO Fan Art Gallery - 收集關於 DIANA 與 AKKO 的粉絲創作。",
-    ogImage = latestImage,
+    ogImage = defaultOgImage,
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
