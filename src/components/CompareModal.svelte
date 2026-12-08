@@ -1,6 +1,7 @@
 <script>
   import { fade } from "svelte/transition";
   import { galleryImages } from "../data/gallery";
+  import { focusTrap } from "../utils/focusTrap";
   import {
     getItemKey,
     getLargeMediaUrl,
@@ -273,6 +274,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div
+    use:focusTrap
     role="dialog"
     aria-modal="true"
     aria-label="跨年份作品對比"

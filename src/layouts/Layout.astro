@@ -1,38 +1,75 @@
 ---
 import "../styles/global.css";
 import { galleryImages } from "../data/gallery";
+import {
+    PREFERRED_LOCALE_KEY,
+    getLocalizedRoutePaths,
+    getTranslations,
+    normalizeLocale,
+    type Locale,
+    type RouteKey,
+} from "../i18n/translations";
+
+interface Props {
+    locale?: Locale;
+    routeKey?: RouteKey;
+    title?: string;
+    description?: string;
+    ogImage?: string;
+    noindex?: boolean;
+}
 
 const defaultOgImage =
     galleryImages.find((item) => item.isOgImage && item.url)?.url ??
     galleryImages.find((item) => item.url)?.url;
 
 const {
-    title = "DIANAxAKKO Fan Art Gallery",
-    description = "DIANAxAKKO Fan Art Gallery - 收集關於 DIANA 與 AKKO 的粉絲創作。",
+    locale: rawLocale = "zh-TW",
+    routeKey = "home",
+    title: customTitle,
+    description: customDescription,
     ogImage = defaultOgImage,
+    noindex = false,
 } = Astro.props;
+
+const locale = normalizeLocale(rawLocale);
+const t = getTranslations(locale);
+const title = customTitle ?? (routeKey === "yearly" ? t.yearlyTitle : t.siteTitle);
+const description =
+    customDescription ??
+    (routeKey === "yearly" ? t.yearlyDescription : t.homeDescription);
+
+const ensureTrailingSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);
 
 const pathname = Astro.url.pathname;
 const base = import.meta.env.BASE_URL;
 const normalizedBase = base === "/" ? "" : base.replace(/\/$/, "");
-const homeUrl = base;
-const yearlyUrl = `${normalizedBase}/yearly`;
+const { zhUrl, jaUrl, homeUrl, yearlyUrl } = getLocalizedRoutePaths(
+    base,
+    routeKey,
+    locale
+);
 
-const isHome = pathname === base || pathname === `${normalizedBase}/`;
-const isYearly = pathname.startsWith(yearlyUrl);
+const isHome = !noindex && routeKey === "home";
+const isYearly = !noindex && routeKey === "yearly";
 
 const canonicalUrl = Astro.site
-    ? new URL(pathname, Astro.site).toString()
+    ? new URL(ensureTrailingSlash(pathname), Astro.site).toString()
     : Astro.url.href;
+
+const absZhUrl = Astro.site ? new URL(zhUrl, Astro.site).toString() : zhUrl;
+const absJaUrl = Astro.site ? new URL(jaUrl, Astro.site).toString() : jaUrl;
 
 const ogImageUrl = ogImage
     ? Astro.site
         ? new URL(ogImage, Astro.site).toString()
         : ogImage
     : undefined;
+
+const shouldInjectAutoDetect = locale === "zh-TW" && !noindex;
 ---
 
-<html lang="zh-TW">
+<html lang={t.htmlLang}>
     <head>
         <meta charset="utf-8" />
         <link
@@ -45,11 +82,23 @@ const ogImageUrl = ogImage
         <meta name="generator" content={Astro.generator} />
         <title>{title}</title>
         <meta name="description" content={description} />
-        <link rel="canonical" href={canonicalUrl} />
+        {
+            noindex ? (
+                <meta name="robots" content="noindex, nofollow" />
+            ) : (
+                <>
+                    <link rel="canonical" href={canonicalUrl} />
+                    <link rel="alternate" hreflang="zh-TW" href={absZhUrl} />
+                    <link rel="alternate" hreflang="ja" href={absJaUrl} />
+                    <link rel="alternate" hreflang="x-default" href={absZhUrl} />
+                </>
+            )
+        }
 
         <!-- Open Graph -->
         <meta property="og:type" content="website" />
-        <meta property="og:locale" content="zh_TW" />
+        <meta property="og:locale" content={t.ogLocale} />
+        <meta property="og:locale:alternate" content={t.ogAlternateLocale} />
         <meta property="og:site_name" content="DIANAxAKKO Fan Art Gallery" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
@@ -61,11 +110,41 @@ const ogImageUrl = ogImage
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
+
+        {
+            shouldInjectAutoDetect && (
+                <script is:inline define:vars={{ jaUrl, PREFERRED_LOCALE_KEY }}>
+                    try {
+                        var stored = window.localStorage.getItem(PREFERRED_LOCALE_KEY);
+                        var shouldRedirectToJa = false;
+                        if (stored === "ja") {
+                            shouldRedirectToJa = true;
+                        } else if (stored === null) {
+                            var browserLang = (
+                                (navigator.languages && navigator.languages[0]) ||
+                                navigator.language ||
+                                ""
+                            ).toLowerCase();
+                            if (browserLang.startsWith("ja")) {
+                                shouldRedirectToJa = true;
+                            }
+                        }
+                        if (shouldRedirectToJa) {
+                            window.location.replace(
+                                jaUrl + window.location.search + window.location.hash
+                            );
+                        }
+                    } catch {
+                        // 忽略隱私模式或停用儲存空間時之存取錯誤
+                    }
+                </script>
+            )
+        }
     </head>
     <body class="flex flex-col min-h-screen bg-gray-50">
         <header class="bg-white shadow-sm z-20 sticky top-0">
             <nav
-                aria-label="主導覽"
+                aria-label={t.nav.ariaLabel}
                 class="max-w-7xl mx-auto 2xl:max-w-[1920px] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between"
             >
                 <div class="flex items-center gap-8">
@@ -74,15 +153,48 @@ const ogImageUrl = ogImage
                             href={homeUrl}
                             aria-current={isHome ? "page" : undefined}
                             class={`text-sm font-medium transition-colors ${isHome ? "text-blue-600" : "text-gray-600 hover:text-blue-600"}`}
-                            >首頁</a
+                            >{t.nav.home}</a
                         >
                         <a
                             href={yearlyUrl}
                             aria-current={isYearly ? "page" : undefined}
                             class={`text-sm font-medium transition-colors ${isYearly ? "text-blue-600" : "text-gray-600 hover:text-blue-600"}`}
-                            >年度表</a
+                            >{t.nav.yearly}</a
                         >
                     </div>
+                </div>
+
+                <div
+                    role="group"
+                    aria-label={t.nav.langSwitchAria}
+                    class="inline-flex items-center rounded-lg bg-gray-100 p-1 text-xs"
+                >
+                    <a
+                        href={zhUrl}
+                        hreflang="zh-TW"
+                        data-set-locale="zh-TW"
+                        aria-current={locale === "zh-TW" ? "page" : undefined}
+                        class={`px-2.5 py-1 rounded-md transition-colors ${
+                            locale === "zh-TW"
+                                ? "bg-white text-blue-600 shadow-xs font-semibold"
+                                : "text-gray-600 hover:text-gray-900 font-medium"
+                        }`}
+                    >
+                        繁中
+                    </a>
+                    <a
+                        href={jaUrl}
+                        hreflang="ja"
+                        data-set-locale="ja"
+                        aria-current={locale === "ja" ? "page" : undefined}
+                        class={`px-2.5 py-1 rounded-md transition-colors ${
+                            locale === "ja"
+                                ? "bg-white text-blue-600 shadow-xs font-semibold"
+                                : "text-gray-600 hover:text-gray-900 font-medium"
+                        }`}
+                    >
+                        日本語
+                    </a>
                 </div>
             </nav>
         </header>
@@ -90,5 +202,28 @@ const ogImageUrl = ogImage
         <main class="flex-1 w-full mx-auto">
             <slot />
         </main>
+
+        <script is:inline define:vars={{ PREFERRED_LOCALE_KEY }}>
+            document.addEventListener("click", function (event) {
+                var target = event.target;
+                if (!(target instanceof Element)) return;
+                var link = target.closest("[data-set-locale]");
+                if (!link) return;
+                var nextLocale = link.getAttribute("data-set-locale");
+                if (!nextLocale) return;
+                try {
+                    window.localStorage.setItem(PREFERRED_LOCALE_KEY, nextLocale);
+                } catch {
+                    // 忽略隱私模式儲存限制
+                }
+                if (window.location.search) {
+                    event.preventDefault();
+                    var href = link.getAttribute("href");
+                    if (href) {
+                        window.location.href = href + window.location.search;
+                    }
+                }
+            });
+        </script>
     </body>
 </html>

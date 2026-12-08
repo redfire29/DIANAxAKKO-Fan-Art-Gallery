@@ -1,5 +1,7 @@
 <script>
   import { fade, fly } from "svelte/transition";
+  import { getTranslations } from "../i18n/translations";
+  import { focusTrap } from "../utils/focusTrap";
   import {
     getLargeMediaUrl,
     getSourceLabel,
@@ -11,10 +13,13 @@
    */
   let {
     isOpen = false,
+    locale = "zh-TW",
     items = [],
     currentIndex = $bindable(0),
     onClose = () => {},
   } = $props();
+
+  let t = $derived(getTranslations(locale));
 
   let touchStartX = $state(0);
   let touchStartY = $state(0);
@@ -34,6 +39,24 @@
       };
     }
     document.body.style.overflow = "";
+  });
+
+  // 自動預載上一張與下一張非影片項目大圖，提升切換流暢度
+  $effect(() => {
+    if (!isOpen || items.length <= 1 || typeof Image === "undefined") return;
+    const neighborIndices = [
+      (currentIndex + 1) % items.length,
+      (currentIndex - 1 + items.length) % items.length,
+    ];
+    for (const idx of neighborIndices) {
+      const target = items[idx];
+      if (!target || target.type === "video") continue;
+      const url = getLargeMediaUrl(target);
+      if (url) {
+        const preloadImg = new Image();
+        preloadImg.src = url;
+      }
+    }
   });
 
   const nextImage = () => {
@@ -87,9 +110,10 @@
 
 {#if isOpen && currentItem}
   <div
+    use:focusTrap
     role="dialog"
     aria-modal="true"
-    aria-label="作品大圖檢視"
+    aria-label={t.lightbox.dialogAria}
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm transition-all select-none"
     transition:fade={{ duration: 200 }}
@@ -100,7 +124,7 @@
     <!-- 關閉按鈕 -->
     <button
       type="button"
-      aria-label="關閉檢視"
+      aria-label={t.lightbox.closeAria}
       class="absolute top-6 right-6 p-2 text-white/70 hover:text-white transition-colors z-[60] cursor-pointer"
       onclick={(e) => {
         e.stopPropagation();
@@ -121,7 +145,7 @@
     {#if hasMultiple}
       <button
         type="button"
-        aria-label="上一張作品"
+        aria-label={t.lightbox.prevAria}
         class="absolute left-4 md:left-8 p-3 text-white/50 hover:text-white transition-colors bg-white/10 hover:bg-white/20 rounded-full z-[60] cursor-pointer"
         onclick={(e) => {
           e.stopPropagation();
@@ -135,7 +159,7 @@
 
       <button
         type="button"
-        aria-label="下一張作品"
+        aria-label={t.lightbox.nextAria}
         class="absolute right-4 md:right-8 p-3 text-white/50 hover:text-white transition-colors bg-white/10 hover:bg-white/20 rounded-full z-[60] cursor-pointer"
         onclick={(e) => {
           e.stopPropagation();
@@ -152,14 +176,14 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
-      class="relative max-w-[95vw] max-h-[90vh] flex flex-col items-center justify-center"
+      class="relative max-w-[95vw] max-h-[90vh] grid place-items-center"
       onclick={(e) => e.stopPropagation()}
     >
       {#key currentIndex}
         <div
-          class="relative"
-          in:fly={{ y: 20, duration: 300, delay: 100 }}
-          out:fade={{ duration: 200 }}
+          class="relative col-start-1 row-start-1"
+          in:fly={{ y: 12, duration: 220 }}
+          out:fade={{ duration: 150 }}
         >
           <div class="relative">
             {#if hasMultiple && currentItem.type !== "youtube"}
@@ -170,7 +194,7 @@
                   e.stopPropagation();
                   prevImage();
                 }}
-                aria-label="上一張作品"
+                aria-label={t.lightbox.prevAria}
               ></button>
               <button
                 type="button"
@@ -179,7 +203,7 @@
                   e.stopPropagation();
                   nextImage();
                 }}
-                aria-label="下一張作品"
+                aria-label={t.lightbox.nextAria}
               ></button>
             {/if}
 
@@ -187,7 +211,7 @@
               <div class="relative w-full max-w-2xl h-[70vh] sm:h-[80vh] flex items-center justify-center bg-black/50 rounded-lg shadow-2xl z-10 overflow-hidden">
                 <img
                   src={getLargeMediaUrl(currentItem)}
-                  alt={`${currentItem.date} YouTube Shorts 預覽`}
+                  alt={t.lightbox.youtubeAlt(currentItem.date)}
                   class="max-w-full max-h-full object-contain opacity-75"
                 />
                 <div class="absolute inset-0 flex items-center justify-center z-30">
@@ -198,7 +222,7 @@
                       e.stopPropagation();
                       openYoutube(currentItem);
                     }}
-                    aria-label="前往 YouTube Shorts 觀看"
+                    aria-label={t.lightbox.youtubePlayAria}
                   >
                     <svg class="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M8 5v14l11-7z" />
@@ -219,7 +243,7 @@
             {:else}
               <img
                 src={getLargeMediaUrl(currentItem)}
-                alt={`${currentItem.date} 作品大圖`}
+                alt={t.lightbox.imageAlt(currentItem.date)}
                 class="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl relative z-10"
               />
             {/if}

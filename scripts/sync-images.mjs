@@ -29,6 +29,22 @@ function formatDate(dateStr) {
   return dateStr.replace(/[^0-9]/g, '');
 }
 
+// 將 gallery.js 中的單數月／日正規化為 YYYY/MM/DD
+function normalizeGalleryDates(source) {
+  let normalizedCount = 0;
+  const updated = source.replace(
+    /(\bdate:\s*['"])(\d{4})\/(\d{1,2})\/(\d{1,2})(['"])/g,
+    (_full, prefix, y, m, d, suffix) => {
+      const padded = `${y}/${m.padStart(2, '0')}/${d.padStart(2, '0')}`;
+      if (`${y}/${m}/${d}` !== padded) {
+        normalizedCount++;
+      }
+      return `${prefix}${padded}${suffix}`;
+    }
+  );
+  return { content: updated, normalizedCount };
+}
+
 // 下載圖片並取得 Buffer
 async function fetchImageBuffer(mediaId) {
   const urls = [
@@ -60,6 +76,8 @@ async function main() {
   console.log('🚀 開始檢查並同步 X 圖片到本地 WebP...');
 
   let content = fs.readFileSync(GALLERY_FILE, 'utf-8');
+  const dateNormResult = normalizeGalleryDates(content);
+  content = dateNormResult.content;
 
   // 解析 gallery.js 內容
   // 匹配每個項目物件中的 date 與 url
@@ -79,6 +97,10 @@ async function main() {
   console.log(`📊 找到 ${matches.length} 筆尚未轉換的 X 圖片資料。`);
 
   if (matches.length === 0) {
+    if (dateNormResult.normalizedCount > 0) {
+      fs.writeFileSync(GALLERY_FILE, content, 'utf-8');
+      console.log(`🗓️  已自動補零正規化 ${dateNormResult.normalizedCount} 筆日期格式。`);
+    }
     console.log('✅ 所有圖片皆已完成本地化轉換，無需更新！');
     return;
   }
@@ -136,6 +158,9 @@ async function main() {
   console.log('\n=======================================');
   console.log(`🎉 圖片同步與轉檔完成！`);
   console.log(`- 成功處理: ${successCount} 張`);
+  if (dateNormResult.normalizedCount > 0) {
+    console.log(`- 已補零正規化日期: ${dateNormResult.normalizedCount} 筆`);
+  }
   if (skipCount > 0) console.log(`- 已存在跳過: ${skipCount} 張`);
   if (failCount > 0) console.log(`- 失敗: ${failCount} 張`);
   console.log(`- 本地 WebP 總檔案數: ${files.length} 張`);

@@ -1,6 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { galleryImages } from "../data/gallery";
+  import { getTranslations } from "../i18n/translations";
   import {
     getItemKey,
     getThumbnailUrl,
@@ -9,6 +10,9 @@
   import { exportYearlySummaryCanvas } from "../utils/yearlyExport";
   import CompareModal from "./CompareModal.svelte";
   import Lightbox from "./Lightbox.svelte";
+
+  let { locale = "zh-TW" } = $props();
+  let t = $derived(getTranslations(locale));
 
   const availableYears = [
     ...new Set(
@@ -211,6 +215,7 @@
     try {
       await exportYearlySummaryCanvas({
         selectedYear,
+        getMonthItem: (m, y) => getMonthItem(m, y, userIndices),
         getMonthThumbnail: (m, y) => getMonthThumbnail(m, y, userIndices),
         getImageOffset,
         onProgress: (msg) => {
@@ -340,10 +345,10 @@
       </div>
 
       <h1 class="text-3xl font-extrabold text-gray-900 sm:text-4xl lg:text-5xl">
-        {selectedYear} 年度表
+        {t.yearly.heading(selectedYear)}
       </h1>
       <p class="mt-2 text-sm font-medium text-blue-600 bg-blue-50 inline-block px-4 py-1 rounded-full">
-        今年總計：{yearlyTotalCount} 張作品
+        {t.yearly.totalCount(yearlyTotalCount)}
       </p>
     </div>
 
@@ -386,7 +391,7 @@
           <!-- 月份標頭 -->
           <div class="p-3 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
             <div class="flex items-center gap-2">
-              <span class="font-bold text-gray-900">{month} 月</span>
+              <span class="font-bold text-gray-900">{t.yearly.monthLabel(month)}</span>
               {#if isRepositionMode && monthCount > 0}
                 <button
                   type="button"
@@ -411,7 +416,7 @@
           <!-- 圖片容器 -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div
-            class="aspect-square relative overflow-hidden bg-gray-100 group/img border-t border-gray-100/50 {isRepositionMode ? 'cursor-grab active:cursor-grabbing select-none' : ''}"
+            class="aspect-square relative overflow-hidden bg-gray-100 group/img border-t border-gray-100/50 {isRepositionMode ? 'cursor-grab active:cursor-grabbing select-none touch-none' : ''}"
             onmousedown={(e) => handleDragStart(e, month)}
             ontouchstart={(e) => handleDragStart(e, month)}
           >
@@ -426,14 +431,14 @@
                 onclick={() => {
                   if (!isRepositionMode) openModalForMonth(month);
                 }}
-                aria-label={`檢視 ${selectedYear} 年 ${month} 月作品`}
+                aria-label={t.yearly.viewMonthAria(selectedYear, month)}
               >
                 {#if currentItem.type === "video"}
                   <!-- svelte-ignore a11y_media_has_caption -->
                   <video
                     use:checkCachedMedia={loadKey}
                     src={thumbUrl}
-                    class="w-full h-full object-cover transition-transform duration-300 relative z-10 {imageLoadStatus[loadKey] ? 'opacity-100' : 'opacity-0'} {isRepositionMode ? '' : 'group-hover/img:scale-105'}"
+                    class="w-full h-full object-cover transition-transform duration-300 relative z-10 {isRepositionMode ? '' : 'group-hover/img:scale-105'}"
                     style="object-position: {offset.x}% {offset.y}%;"
                     autoplay
                     loop
@@ -445,10 +450,11 @@
                   <img
                     use:checkCachedMedia={loadKey}
                     src={thumbUrl}
-                    alt={`${selectedYear} 年 ${month} 月作品`}
-                    class="w-full h-full object-cover transition-transform duration-300 relative z-10 {imageLoadStatus[loadKey] ? 'opacity-100' : 'opacity-0'} {isRepositionMode ? '' : 'group-hover/img:scale-105'}"
+                    alt={t.yearly.monthImageAlt(selectedYear, month)}
+                    class="w-full h-full object-cover transition-transform duration-300 relative z-10 {isRepositionMode ? '' : 'group-hover/img:scale-105'}"
                     style="object-position: {offset.x}% {offset.y}%;"
                     loading="lazy"
+                    decoding="async"
                     onload={() => (imageLoadStatus[loadKey] = true)}
                     onerror={() => (imageLoadStatus[loadKey] = true)}
                   />
@@ -468,12 +474,12 @@
               {#if monthCount > 1}
                 <button
                   type="button"
-                  class="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/40 hover:bg-black/60 text-white rounded-full transition-all opacity-0 group-hover/img:opacity-100 focus:opacity-100 cursor-pointer z-20 border border-white/10"
+                  class="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-all opacity-90 md:opacity-0 md:group-hover/img:opacity-100 focus:opacity-100 cursor-pointer z-20 border border-white/10"
                   onclick={(e) => {
                     e.stopPropagation();
                     stepMonthIndex(month, -1);
                   }}
-                  aria-label={`${month} 月上一張作品`}
+                  aria-label={t.yearly.prevMonthImageAria(month)}
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -481,12 +487,12 @@
                 </button>
                 <button
                   type="button"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/40 hover:bg-black/60 text-white rounded-full transition-all opacity-0 group-hover/img:opacity-100 focus:opacity-100 cursor-pointer z-20 border border-white/10"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-all opacity-90 md:opacity-0 md:group-hover/img:opacity-100 focus:opacity-100 cursor-pointer z-20 border border-white/10"
                   onclick={(e) => {
                     e.stopPropagation();
                     stepMonthIndex(month, 1);
                   }}
-                  aria-label={`${month} 月下一張作品`}
+                  aria-label={t.yearly.nextMonthImageAria(month)}
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -515,6 +521,7 @@
 
 <Lightbox
   isOpen={isModalOpen}
+  {locale}
   items={modalImages}
   bind:currentIndex={selectedModalImageIndex}
   onClose={() => (isModalOpen = false)}

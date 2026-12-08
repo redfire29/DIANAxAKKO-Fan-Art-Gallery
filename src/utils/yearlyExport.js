@@ -72,6 +72,70 @@ function drawNoArtBox(ctx, x, y, w, h, text) {
 }
 
 /**
+ * 繪製 YouTube Shorts 無法跨網域載入時的專用提示卡片
+ */
+function drawYoutubeFallbackBox(ctx, x, y, w, h) {
+  ctx.save();
+  const bgGrad = ctx.createLinearGradient(x, y, x, y + h);
+  bgGrad.addColorStop(0, "#1e293b");
+  bgGrad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(x, y, w, h);
+
+  const centerX = x + w / 2;
+  const centerY = y + h / 2 - Math.round(h * 0.04);
+  const radius = Math.max(36, Math.round(Math.min(w, h) * 0.13));
+
+  // 紅色圓形播放按鈕
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 白色播放三角形
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  const triOffset = Math.round(radius * 0.14);
+  const triSize = Math.round(radius * 0.48);
+  ctx.moveTo(centerX - triSize * 0.45 + triOffset, centerY - triSize * 0.75);
+  ctx.lineTo(centerX - triSize * 0.45 + triOffset, centerY + triSize * 0.75);
+  ctx.lineTo(centerX + triSize * 0.85 + triOffset, centerY);
+  ctx.closePath();
+  ctx.fill();
+
+  // 標籤文字
+  const fontSize = Math.max(24, Math.round(Math.min(w, h) * 0.065));
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = `bold ${fontSize}px 'Inter', sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("YouTube Shorts", centerX, centerY + radius + fontSize * 1.1);
+  ctx.restore();
+}
+
+/**
+ * 載入對比圖單側媒體；若為 YouTube 且受 CORS 阻擋則改繪製專用離屏 Canvas
+ * @param {object} item
+ * @returns {Promise<HTMLImageElement | HTMLVideoElement | HTMLCanvasElement>}
+ */
+async function loadCompareMediaWithFallback(item) {
+  const url = item.type === "youtube" ? getThumbnailUrl(item) : getHighResUrl(item.url);
+  try {
+    return await loadMediaElement(url);
+  } catch (err) {
+    if (item.type === "youtube") {
+      const fallbackCanvas = document.createElement("canvas");
+      fallbackCanvas.width = 1200;
+      fallbackCanvas.height = 1600;
+      const fCtx = fallbackCanvas.getContext("2d");
+      drawYoutubeFallbackBox(fCtx, 0, 0, fallbackCanvas.width, fallbackCanvas.height);
+      return fallbackCanvas;
+    }
+    throw err;
+  }
+}
+
+/**
  * 觸發 JPG 下載
  */
 function triggerCanvasJpgDownload(canvas, filename) {
@@ -102,6 +166,7 @@ function formatYearMonthLabel(item, defaultYear, defaultMonth) {
  */
 export async function exportYearlySummaryCanvas({
   selectedYear,
+  getMonthItem,
   getMonthThumbnail,
   getImageOffset,
   onProgress,
@@ -188,6 +253,7 @@ export async function exportYearlySummaryCanvas({
     ctx.restore();
 
     // 圖片內容區
+    const monthItem = getMonthItem ? getMonthItem(month, selectedYear) : null;
     const thumbUrl = getMonthThumbnail(month, selectedYear);
     const offset = getImageOffset(month, selectedYear);
     const posX = (offset.x ?? 50) / 100;
@@ -223,7 +289,13 @@ export async function exportYearlySummaryCanvas({
         ctx.drawImage(media, sx, sy, sW, sH, x, y + headerH, boxW, imgH);
       } catch (err) {
         console.error(`載入 ${month} 月圖片失敗:`, err);
-        drawNoArtBox(ctx, x, y + headerH, boxW, imgH, "Load Error");
+        const isYoutubeItem =
+          monthItem?.type === "youtube" || thumbUrl.includes("img.youtube.com");
+        if (isYoutubeItem) {
+          drawYoutubeFallbackBox(ctx, x, y + headerH, boxW, imgH);
+        } else {
+          drawNoArtBox(ctx, x, y + headerH, boxW, imgH, "Load Error");
+        }
       }
     } else {
       drawNoArtBox(ctx, x, y + headerH, boxW, imgH, "NO ART");
@@ -256,12 +328,9 @@ export async function exportCompareImageCanvas({
   yearB,
   monthB,
 }) {
-  const resolveMediaUrl = (item) =>
-    item.type === "youtube" ? getThumbnailUrl(item) : getHighResUrl(item.url);
-
   const [mediaA, mediaB] = await Promise.all([
-    loadMediaElement(resolveMediaUrl(imageA)),
-    loadMediaElement(resolveMediaUrl(imageB)),
+    loadCompareMediaWithFallback(imageA),
+    loadCompareMediaWithFallback(imageB),
   ]);
 
   const canvas = document.createElement("canvas");

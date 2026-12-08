@@ -1,0 +1,36 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Gallery from "../components/Gallery.svelte";
+import { galleryImages } from "../data/gallery";
+import { getTranslations, normalizeLocale, type Locale } from "../i18n/translations";
+
+interface Props {
+    locale?: Locale;
+}
+
+const { locale: rawLocale = "zh-TW" } = Astro.props;
+const locale = normalizeLocale(rawLocale);
+const t = getTranslations(locale);
+const lastUpdated = galleryImages[0]?.date ?? "";
+---
+
+<Layout locale={locale} routeKey="home">
+    <section class="pt-8 sm:pt-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto 2xl:max-w-[1920px] text-center mb-8">
+            <h1
+                class="text-3xl font-extrabold text-gray-900 sm:text-4xl sm:tracking-tight lg:text-5xl"
+            >
+                DIANAxAKKO Fan Art Gallery
+            </h1>
+            <p class="mt-5 max-w-4xl mx-auto text-base text-gray-500">
+                {t.homeIntro}
+            </p>
+            {lastUpdated && (
+                <p class="mt-2 max-w-4xl mx-auto text-[14px] text-blue-500">
+                    Updated: {lastUpdated}
+                </p>
+            )}
+        </div>
+    </section>
+    <Gallery client:load locale={locale} />
+</Layout>

@@ -1,11 +1,20 @@
 <script>
+  import { getTranslations } from "../i18n/translations";
   import {
     getSourceLabel,
     getSourceLink,
     getThumbnailUrl,
   } from "../utils/galleryMedia";
 
-  let { image, onTagClick = () => {}, onImageClick = () => {} } = $props();
+  let {
+    image,
+    locale = "zh-TW",
+    priority = false,
+    onTagClick = () => {},
+    onImageClick = () => {},
+  } = $props();
+
+  let t = $derived(getTranslations(locale));
 
   let loaded = $state(false);
   let mediaEl = $state(null);
@@ -40,11 +49,11 @@
     <button
       type="button"
       onclick={handleImageClick}
-      aria-label={isYoutube ? `前往 YouTube Shorts 觀看 ${image.date} 作品` : `放大檢視 ${image.date} 作品`}
+      aria-label={isYoutube ? t.card.viewYoutubeAria(image.date) : t.card.viewImageAria(image.date)}
       class="block w-full text-left relative overflow-hidden bg-gray-100 rounded-lg cursor-pointer min-h-[150px] focus:outline-none focus:ring-2 focus:ring-blue-500"
     >
       {#if !loaded}
-        <div class="absolute inset-0 bg-gray-200 animate-pulse"></div>
+        <div class="absolute inset-0 bg-gray-200 animate-pulse z-0 pointer-events-none"></div>
       {/if}
 
       {#if isVideo}
@@ -57,17 +66,19 @@
           loop
           muted
           playsinline
-          class="w-full h-auto block transition-all duration-500 group-hover:scale-[1.02] {loaded ? 'opacity-100' : 'opacity-0'}"
+          class="w-full h-auto block relative z-10 transition-transform duration-500 group-hover:scale-[1.02]"
         ></video>
       {:else}
         <img
           bind:this={mediaEl}
           src={imgUrl}
           alt={image.hashtags.join(", ")}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchpriority={priority ? "high" : "auto"}
+          decoding="async"
           onload={() => (loaded = true)}
           onerror={() => (loaded = true)}
-          class="w-full h-auto block transition-all duration-500 group-hover:scale-[1.02] {loaded ? 'opacity-100' : 'opacity-0'}"
+          class="w-full h-auto block relative z-10 transition-transform duration-500 group-hover:scale-[1.02]"
         />
       {/if}
 

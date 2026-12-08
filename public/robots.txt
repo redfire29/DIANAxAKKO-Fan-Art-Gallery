@@ -1,2 +1,4 @@
 User-Agent: *
 Disallow:
+
+Sitemap: https://redfire29.github.io/DIANAxAKKO-Fan-Art-Gallery/sitemap.xml
