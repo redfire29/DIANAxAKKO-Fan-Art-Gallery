@@ -1,6 +1,7 @@
 <script>
   import { fade } from "svelte/transition";
   import { galleryImages } from "../data/gallery";
+  import { getTranslations } from "../i18n/translations";
   import { focusTrap } from "../utils/focusTrap";
   import {
     getItemKey,
@@ -15,10 +16,13 @@
    */
   let {
     isOpen = false,
+    locale = "zh-TW",
     availableYears = [],
     initialYear = "",
     onClose = () => {},
   } = $props();
+
+  let t = $derived(getTranslations(locale));
 
   let compareYearA = $state("");
   let compareYearB = $state("");
@@ -149,7 +153,7 @@
       });
     } catch (err) {
       console.error("導出對比圖失敗", err);
-      alert("導出對比圖失敗，請檢查圖片載入或稍後再試！");
+      alert(t.compare.exportError);
     } finally {
       isExportingCompare = false;
     }
@@ -173,15 +177,15 @@
         <span class="text-sm font-bold text-gray-800">{title}</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="text-xs text-gray-500 font-medium">年份：</span>
+        <span class="text-xs text-gray-500 font-medium">{t.compare.yearLabel}</span>
         <select
           value={selectedYear}
           onchange={(e) => handleYearChange(side, e.currentTarget.value)}
-          aria-label={`${title}年份選擇`}
+          aria-label={t.compare.yearSelectAria(title)}
           class="bg-gray-50 text-gray-800 border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium focus:ring-2 focus:outline-none cursor-pointer {isA ? 'focus:ring-blue-500' : 'focus:ring-indigo-500'}"
         >
           {#each availableYears as year (year)}
-            <option value={year}>{year} 年</option>
+            <option value={year}>{t.compare.yearOption(year)}</option>
           {/each}
         </select>
       </div>
@@ -189,12 +193,12 @@
 
     <div class="flex flex-col gap-1.5">
       <div class="text-xs font-semibold text-gray-600 flex justify-between">
-        <span>選擇有作品的月份：</span>
-        <span class="text-gray-400">點擊切換月份作品</span>
+        <span>{t.compare.monthSelectTitle}</span>
+        <span class="text-gray-400">{t.compare.monthSelectHint}</span>
       </div>
       <div class="flex flex-wrap gap-1.5">
         {#if availableMonths.length === 0}
-          <span class="text-xs text-gray-400 py-1">該年份無收錄作品</span>
+          <span class="text-xs text-gray-400 py-1">{t.compare.noArtInYear}</span>
         {:else}
           {#each availableMonths as mObj (mObj.month)}
             <button
@@ -202,7 +206,7 @@
               onclick={() => handleMonthChange(side, mObj.month)}
               class="px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer {selectedMonth === mObj.month ? (isA ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-indigo-600 text-white border-indigo-600 shadow-sm') : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-200'}"
             >
-              {mObj.month} 月 ({mObj.count})
+              {t.compare.monthButton(mObj.month, mObj.count)}
             </button>
           {/each}
         {/if}
@@ -212,15 +216,15 @@
     {#if selectedMonth}
       <div class="flex flex-col gap-1.5">
         <div class="text-xs font-semibold text-gray-600 flex justify-between">
-          <span>{selectedYear} 年 {selectedMonth} 月作品：</span>
-          <span class="text-gray-400">共 {images.length} 張</span>
+          <span>{t.compare.monthArtHeading(selectedYear, selectedMonth)}</span>
+          <span class="text-gray-400">{t.compare.monthArtCount(images.length)}</span>
         </div>
         <div class="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-32 overflow-y-auto p-2 bg-gray-50 rounded-lg border border-gray-200">
           {#each images as img (getItemKey(img))}
             <button
               type="button"
               onclick={() => onSelectImage(img)}
-              aria-label={`選擇 ${img.date} 作品`}
+              aria-label={t.compare.selectArtAria(img.date)}
               class="aspect-square rounded-md overflow-hidden border-2 transition-all relative cursor-pointer {selectedImage === img ? (isA ? 'border-blue-600 ring-2 ring-blue-100 scale-95' : 'border-indigo-600 ring-2 ring-indigo-100 scale-95') : 'border-transparent opacity-75 hover:opacity-100 hover:border-gray-300'}"
             >
               <img
@@ -250,7 +254,7 @@
       <div class="bg-gray-50 rounded-xl border border-gray-200 p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between text-xs">
           <span class="font-bold px-2 py-0.5 rounded border {isA ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-indigo-700 bg-indigo-50 border-indigo-200'}">
-            {selectedYear} 年 {selectedMonth} 月
+            {t.compare.previewBadge(selectedYear, selectedMonth)}
           </span>
           <span class="text-gray-600 font-mono font-medium">{selectedImage.date}</span>
         </div>
@@ -277,7 +281,7 @@
     use:focusTrap
     role="dialog"
     aria-modal="true"
-    aria-label="跨年份作品對比"
+    aria-label={t.compare.dialogAria}
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto select-none"
     transition:fade={{ duration: 200 }}
@@ -302,10 +306,10 @@
           </div>
           <div>
             <h2 class="text-base sm:text-lg font-bold text-gray-900 tracking-tight">
-              跨年份作品對比 (Art Comparison)
+              {t.compare.title}
             </h2>
             <p class="text-xs text-gray-500">
-              左右挑選不同年份與月份的作品，一鍵生成高品質歷程對比圖
+              {t.compare.subtitle}
             </p>
           </div>
         </div>
@@ -313,7 +317,7 @@
           type="button"
           class="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
           onclick={onClose}
-          aria-label="關閉對比視窗"
+          aria-label={t.compare.closeAria}
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -325,7 +329,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/50">
         {@render comparePanel(
           "A",
-          "基準作品 (A)",
+          t.compare.panelA,
           compareYearA,
           availableMonthsA,
           compareMonthA,
@@ -335,7 +339,7 @@
         )}
         {@render comparePanel(
           "B",
-          "對比作品 (B)",
+          t.compare.panelB,
           compareYearB,
           availableMonthsB,
           compareMonthB,
@@ -356,7 +360,7 @@
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span>將以超高畫質合成緊湊對比圖，自動對齊完整畫作與年月標記</span>
+          <span>{t.compare.footerHint}</span>
         </div>
         <div class="flex items-center gap-3">
           <button
@@ -364,7 +368,7 @@
             onclick={onClose}
             class="px-4 py-2 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
           >
-            關閉
+            {t.compare.closeButton}
           </button>
           <button
             type="button"
@@ -381,7 +385,7 @@
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 ></path>
               </svg>
-              <span>合成導出中...</span>
+              <span>{t.compare.exporting}</span>
             {:else}
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -391,7 +395,7 @@
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
                 />
               </svg>
-              <span>下載對比圖 (JPG)</span>
+              <span>{t.compare.downloadButton}</span>
             {/if}
           </button>
         </div>

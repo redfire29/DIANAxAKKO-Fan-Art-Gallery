@@ -1,5 +1,6 @@
 <script>
   import { onMount } from "svelte";
+  import { slide } from "svelte/transition";
   import { galleryImages } from "../data/gallery";
   import { getTranslations } from "../i18n/translations";
   import {
@@ -29,10 +30,10 @@
   );
   let userIndices = $state({});
   let imageOffsets = $state({});
-  let isSecretUnlocked = $state(false);
+  let isToolsOpen = $state(false);
   let hasMounted = $state(false);
 
-  // 載入 localStorage 紀錄與檢查秘密模式參數
+  // 載入 localStorage 紀錄，並相容舊書籤參數自動展開工具列
   onMount(() => {
     const saved = localStorage.getItem("yearly-gallery-indices");
     if (saved) {
@@ -55,7 +56,7 @@
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("pint") === "0701" || params.get("print") === "0701") {
-        isSecretUnlocked = true;
+        isToolsOpen = true;
       }
     }
 
@@ -202,15 +203,22 @@
     };
   };
 
-  // --- 秘密功能：匯出年度回顧 & 跨年份對比 ---
+  // --- 匯出年度回顧 & 跨年份對比 ---
   let isExportingSummary = $state(false);
   let exportSummaryProgress = $state("");
   let isCompareModalOpen = $state(false);
 
+  const toggleToolsPanel = () => {
+    isToolsOpen = !isToolsOpen;
+    if (!isToolsOpen) {
+      isRepositionMode = false;
+    }
+  };
+
   const exportYearlySummary = async () => {
     if (isExportingSummary) return;
     isExportingSummary = true;
-    exportSummaryProgress = "建立畫布中...";
+    exportSummaryProgress = t.yearly.tools.exportProgressCanvas;
 
     try {
       await exportYearlySummaryCanvas({
@@ -221,10 +229,15 @@
         onProgress: (msg) => {
           exportSummaryProgress = msg;
         },
+        messages: {
+          init: t.yearly.tools.exportProgressCanvas,
+          month: t.yearly.tools.exportProgressMonth,
+          download: t.yearly.tools.exportProgressDownload,
+        },
       });
     } catch (e) {
       console.error("導出年度回顧失敗", e);
-      alert("導出年度回顧圖失敗，請檢查網路連線或稍後再試！");
+      alert(t.yearly.tools.exportError);
     } finally {
       isExportingSummary = false;
       exportSummaryProgress = "";
@@ -271,7 +284,51 @@
           </button>
         {/each}
 
-        {#if isSecretUnlocked}
+        <button
+          type="button"
+          onclick={toggleToolsPanel}
+          aria-expanded={isToolsOpen}
+          aria-controls="yearly-tools-panel"
+          aria-label={isToolsOpen ? t.yearly.tools.toggleAriaCollapse : t.yearly.tools.toggleAriaExpand}
+          class="px-3.5 py-2 rounded-md text-sm font-medium border transition-colors flex items-center gap-1.5 cursor-pointer {isToolsOpen
+            ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
+            : 'bg-white text-gray-600 hover:text-gray-900 hover:bg-gray-50 border-gray-300'}"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+            />
+          </svg>
+          <span>{t.yearly.tools.toggleButton}</span>
+          <svg
+            class="w-3.5 h-3.5 transition-transform duration-200 {isToolsOpen ? 'rotate-180' : ''}"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <h1 class="text-3xl font-extrabold text-gray-900 sm:text-4xl lg:text-5xl">
+        {t.yearly.heading(selectedYear)}
+      </h1>
+      <p class="mt-2 text-sm font-medium text-blue-600 bg-blue-50 inline-block px-4 py-1 rounded-full">
+        {t.yearly.totalCount(yearlyTotalCount)}
+      </p>
+    </div>
+
+    {#if isToolsOpen}
+      <div
+        id="yearly-tools-panel"
+        transition:slide={{ duration: 180 }}
+        class="mb-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col items-center gap-3"
+      >
+        <div class="flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onclick={() => (isRepositionMode = !isRepositionMode)}
@@ -283,7 +340,7 @@
               <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
               </svg>
-              <span>完成微調</span>
+              <span>{t.yearly.tools.repositionDone}</span>
             {:else}
               <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -293,7 +350,7 @@
                   d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
                 />
               </svg>
-              <span>微調圖片位置</span>
+              <span>{t.yearly.tools.repositionStart}</span>
             {/if}
           </button>
 
@@ -312,7 +369,7 @@
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 ></path>
               </svg>
-              <span>{exportSummaryProgress || "導出中..."}</span>
+              <span>{exportSummaryProgress || t.yearly.tools.exportingFallback}</span>
             {:else}
               <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -322,7 +379,7 @@
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
                 />
               </svg>
-              <span>匯出 {selectedYear} 年度回顧</span>
+              <span>{t.yearly.tools.exportSummary(selectedYear)}</span>
             {/if}
           </button>
 
@@ -339,18 +396,15 @@
                 d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
               />
             </svg>
-            <span>雙年份比對</span>
+            <span>{t.yearly.tools.compareButton}</span>
           </button>
-        {/if}
-      </div>
+        </div>
 
-      <h1 class="text-3xl font-extrabold text-gray-900 sm:text-4xl lg:text-5xl">
-        {t.yearly.heading(selectedYear)}
-      </h1>
-      <p class="mt-2 text-sm font-medium text-blue-600 bg-blue-50 inline-block px-4 py-1 rounded-full">
-        {t.yearly.totalCount(yearlyTotalCount)}
-      </p>
-    </div>
+        <p class="text-xs text-gray-500 text-center">
+          {t.yearly.tools.guide}
+        </p>
+      </div>
+    {/if}
 
     {#if isRepositionMode}
       <div class="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3 shadow-sm">
@@ -364,7 +418,7 @@
             />
           </svg>
           <span>
-            <strong>微調模式已開啟</strong>：直接在下方各月份圖片上<strong>按住滑鼠拖曳</strong>即可調整上下/左右裁切位置，畫面將即時反映並自動保存，輸出年度回顧時會精確採用此視角。
+            <strong>{t.yearly.tools.repositionBannerTitle}</strong>：{t.yearly.tools.repositionBannerBody}
           </span>
         </div>
         <button
@@ -372,7 +426,7 @@
           onclick={() => (isRepositionMode = false)}
           class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-md text-xs font-semibold shrink-0 cursor-pointer shadow-sm transition-colors"
         >
-          完成微調
+          {t.yearly.tools.repositionDone}
         </button>
       </div>
     {/if}
@@ -399,10 +453,10 @@
                     e.stopPropagation();
                     resetImageOffset(month, selectedYear);
                   }}
-                  title="重設裁切位置為置中"
+                  title={t.yearly.tools.resetPositionTitle}
                   class="text-[11px] text-amber-700 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded border border-amber-300 font-medium cursor-pointer transition-colors"
                 >
-                  重設
+                  {t.yearly.tools.resetPosition}
                 </button>
               {/if}
             </div>
@@ -529,6 +583,7 @@
 
 <CompareModal
   isOpen={isCompareModalOpen}
+  {locale}
   {availableYears}
   initialYear={selectedYear}
   onClose={() => (isCompareModalOpen = false)}

@@ -170,8 +170,13 @@ export async function exportYearlySummaryCanvas({
   getMonthThumbnail,
   getImageOffset,
   onProgress,
+  messages = {
+    init: "建立畫布中...",
+    month: (month) => `正在合成 ${month} 月作品... (${month}/12)`,
+    download: "下載中...",
+  },
 }) {
-  onProgress?.("建立畫布中...");
+  onProgress?.(messages.init);
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -216,7 +221,7 @@ export async function exportYearlySummaryCanvas({
     const x = startX + col * (boxW + gapX);
     const y = startY + row * (boxH + gapY);
 
-    onProgress?.(`正在合成 ${month} 月作品... (${month}/12)`);
+    onProgress?.(messages.month(month));
 
     // 卡片底色與陰影
     ctx.save();
@@ -312,7 +317,7 @@ export async function exportYearlySummaryCanvas({
     ctx.restore();
   }
 
-  onProgress?.("下載中...");
+  onProgress?.(messages.download);
   triggerCanvasJpgDownload(canvas, `${selectedYear}_Summary_of_Art.jpg`);
 }
 
