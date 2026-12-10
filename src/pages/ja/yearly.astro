@@ -1,8 +1,15 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import YearlyGallery from "../../components/Yearly.svelte";
+import { getLocalizedRoutePaths } from "../../i18n/translations";
+
+const { studioUrl } = getLocalizedRoutePaths(
+    import.meta.env.BASE_URL,
+    "yearly",
+    "ja"
+);
 ---
 
 <Layout locale="ja" routeKey="yearly">
-    <YearlyGallery client:load locale="ja" />
+    <YearlyGallery client:load locale="ja" studioUrl={studioUrl} />
 </Layout>

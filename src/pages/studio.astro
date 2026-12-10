@@ -1,0 +1,15 @@
+---
+import Layout from "../layouts/Layout.astro";
+import GalleryArtStudio from "../components/GalleryArtStudio.svelte";
+import { getLocalizedRoutePaths } from "../i18n/translations";
+
+const { yearlyUrl } = getLocalizedRoutePaths(
+    import.meta.env.BASE_URL,
+    "studio",
+    "zh-TW"
+);
+---
+
+<Layout locale="zh-TW" routeKey="studio">
+    <GalleryArtStudio client:load locale="zh-TW" yearlyUrl={yearlyUrl} />
+</Layout>

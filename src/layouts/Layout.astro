@@ -34,10 +34,20 @@ const {
 
 const locale = normalizeLocale(rawLocale);
 const t = getTranslations(locale);
-const title = customTitle ?? (routeKey === "yearly" ? t.yearlyTitle : t.siteTitle);
+const title =
+    customTitle ??
+    (routeKey === "yearly"
+        ? t.yearlyTitle
+        : routeKey === "studio"
+          ? t.studioTitle
+          : t.siteTitle);
 const description =
     customDescription ??
-    (routeKey === "yearly" ? t.yearlyDescription : t.homeDescription);
+    (routeKey === "yearly"
+        ? t.yearlyDescription
+        : routeKey === "studio"
+          ? t.studioDescription
+          : t.homeDescription);
 
 const ensureTrailingSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);
 
