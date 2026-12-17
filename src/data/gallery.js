@@ -1,5 +1,11 @@
 export const galleryImages = [
   {
+    date: '2026/12/18',
+    url: '/DIANAxAKKO-Fan-Art-Gallery/gallery/20261218-HZvzICLa0AACw_8.webp',
+    hashtags: ['月城様献上品', '2026'],
+    link: 'https://x.com/redfire299/status/2133578004702036396'
+  },
+  {
     date: '2026/12/05',
     url: '/DIANAxAKKO-Fan-Art-Gallery/gallery/20261205-HYvlruYaoAARlQu.webp',
     hashtags: ['うみコレオ', '2026'],
